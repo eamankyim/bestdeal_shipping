@@ -19,3 +19,10 @@ test('special letters and emoji shorten every part', () => {
 test('previews fill in example values and leave unknown placeholders visible', () => {
   expect(previewMessage('Hi {{customerName}} {{ trackingId }} {{oops}}', [{ key: 'customerName', sample: 'Jane' }, { key: 'trackingId', sample: 'T1' }])).toBe('Hi Jane T1 {{oops}}');
 });
+
+test('while customer tracking is off, previews leave the tracking link out, as sending does', () => {
+  const placeholders = [{ key: 'customerName', sample: 'Jane' }, { key: 'trackingId', sample: 'T1' }, { key: 'companyName', sample: 'BestDeal' }];
+  const sms = 'Hi {{customerName}}, your shipment {{trackingId}} is booked. Track it at {{trackingLink}} - {{companyName}}';
+  expect(previewMessage(sms, placeholders, { customerTracking: false })).toBe('Hi Jane, your shipment T1 is booked. - BestDeal');
+  expect(previewMessage(sms, [...placeholders, { key: 'trackingLink', sample: 'https://x/track' }])).toBe('Hi Jane, your shipment T1 is booked. Track it at https://x/track - BestDeal');
+});

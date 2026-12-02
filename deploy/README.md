@@ -72,6 +72,14 @@ cd /opt/bestdeal/current && RELEASE_TAG=$(basename "$(readlink -f /opt/bestdeal/
   docker compose -p bestdeal --env-file /opt/bestdeal/.env -f deploy/compose.yml up -d
 ```
 
+### Switching on customer tracking
+
+Customer tracking is off until `CUSTOMER_TRACKING=on` is added to `/opt/bestdeal/.env` (then restart
+as above). While it is off, the tracking page at `/track` works only for signed-in staff, customers
+who open it are shown how to contact the company instead, and customer texts and emails leave the
+tracking link out. Switching it on opens the page to anyone with a tracking number and puts the
+link back in those messages.
+
 ## Backups and restoring
 
 `/opt/bestdeal/bin/backup` saves a full copy of the database (including photos and documents, which

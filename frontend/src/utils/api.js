@@ -303,7 +303,10 @@ export const settingsAPI = {
 };
 
 export const trackingAPI = {
-  track: (trackingId) => api.get(`/tracking/${trackingId}`, { auth: false }),
+  // Whether customers can use the tracking page; until they can, only signed-in staff look parcels up
+  access: () => api.get('/tracking/access', { auth: false }),
+  // Sends the staff sign-in when there is one, which the lookup needs while customer tracking is off
+  track: (trackingId) => api.get(`/tracking/${encodeURIComponent(trackingId)}`),
 };
 
 // Every job and batch status, and the moves this user may make (see constants/jobStatuses.js)

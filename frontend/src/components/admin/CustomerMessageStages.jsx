@@ -7,8 +7,8 @@ import { countSmsParts, previewMessage } from '../../utils/sms';
 const { Text } = Typography;
 const MAX_SMS = 459;
 
-const SmsPreview = ({ text, placeholders }) => {
-  const preview = previewMessage(text, placeholders);
+const SmsPreview = ({ text, placeholders, customerTracking }) => {
+  const preview = previewMessage(text, placeholders, { customerTracking });
   const { length, parts, isGsm } = countSmsParts(preview);
   return (
     <div style={{ background: '#f5f5f5', borderRadius: 6, padding: 12 }}>
@@ -113,6 +113,14 @@ const CustomerMessageStages = ({ active, onOpenSetup }) => {
           action={<Button size="small" onClick={onOpenSetup}>Set Up</Button>}
         />
       )}
+      {data.customerTracking === false && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginTop: 16 }}
+          message="Online tracking for customers is not switched on yet, so texts and emails leave the tracking link out."
+        />
+      )}
 
       {/* Plain flex rows: the app's phone styles stack every Ant Design Space into a column */}
       <div style={{ margin: '16px 0', display: 'flex', flexWrap: 'wrap', gap: '8px 4px' }}>
@@ -148,7 +156,7 @@ const CustomerMessageStages = ({ active, onOpenSetup }) => {
                   aria-label={`SMS text: ${item.label}`}
                   onChange={(event) => change(item.key, { smsBody: event.target.value })}
                 />
-                <div style={{ marginTop: 8 }}><SmsPreview text={item.smsBody} placeholders={data.placeholders} /></div>
+                <div style={{ marginTop: 8 }}><SmsPreview text={item.smsBody} placeholders={data.placeholders} customerTracking={data.customerTracking !== false} /></div>
               </Form.Item>
               <Form.Item label="Email subject" required>
                 <Input

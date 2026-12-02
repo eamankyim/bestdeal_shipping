@@ -6,6 +6,7 @@ const { sendEmail } = require('./emailService');
 const { getSmsSetup, sendSms } = require('./smsService');
 const { toJobStatus, jobStatusLabel } = require('../utils/statuses');
 const { describeLines } = require('../utils/packages');
+const { customerTrackingOn } = require('../utils/features');
 
 const SETTING_KEY = 'customer_messages';
 const MAX_SUBJECT = 200;
@@ -124,8 +125,24 @@ const messageKeyForStatus = (status) => {
   return CUSTOMER_MESSAGES.some((message) => message.key === key) ? key : null;
 };
 
+// While customer tracking is off (utils/features.js), customers cannot open the tracking page, so
+// {{trackingLink}} is left out of messages, with the words that lead into it ("Track it here:").
+// The settings page previews messages the same way (frontend/src/utils/sms.js).
+const TRACKING_LINK = /[ \t]*(?:track it(?: online)?(?: here| at)?[ \t]*:?[ \t]*)?\{\{\s*trackingLink\s*\}\}[ \t]*/gi;
+const withoutTrackingLink = (template) => {
+  const text = String(template || '');
+  if (!/\{\{\s*trackingLink\s*\}\}/i.test(text)) return text;
+  return text
+    .replace(TRACKING_LINK, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+};
+
 const render = (template, values) =>
-  String(template || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => (values[key] === undefined || values[key] === null ? '' : String(values[key])));
+  (customerTrackingOn() ? String(template || '') : withoutTrackingLink(template))
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => (values[key] === undefined || values[key] === null ? '' : String(values[key])));
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
@@ -207,10 +224,15 @@ const getTrackingLink = () => {
   return `${base.replace(/\/$/, '')}/track`;
 };
 
-/** Placeholders with example values, so the settings page can preview a message. */
+/**
+ * Placeholders with example values, so the settings page can preview a message. The tracking link
+ * is not offered while customer tracking is off (saved wording that uses it stays valid).
+ */
 const getPlaceholders = async () => {
   const real = { trackingLink: getTrackingLink(), companyName: await getCompanyName() };
-  return PLACEHOLDERS.map((placeholder) => ({ ...placeholder, sample: real[placeholder.key] || placeholder.sample }));
+  return PLACEHOLDERS
+    .filter((placeholder) => customerTrackingOn() || placeholder.key !== 'trackingLink')
+    .map((placeholder) => ({ ...placeholder, sample: real[placeholder.key] || placeholder.sample }));
 };
 
 const buildValues = ({ customer, job, invoice, companyName }) => ({
@@ -317,6 +339,7 @@ module.exports = {
   getPlaceholders,
   saveMessages,
   render,
+  withoutTrackingLink,
   messageKeyForStatus,
   sendCustomerMessage,
   notifyCustomerOfStatus,

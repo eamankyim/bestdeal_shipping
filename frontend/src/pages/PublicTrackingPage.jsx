@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Input, 
   Button, 
@@ -23,15 +24,32 @@ import {
 } from '@ant-design/icons';
 import config from '../config/env';
 import { trackingAPI } from '../utils/api';
+import { useAuth } from '../contexts/AuthContext';
 
 const { Title, Text } = Typography;
 
 const PublicTrackingPage = () => {
+  const { currentUser, loading: checkingSignIn } = useAuth();
+  // Whether customers can use this page (backend/src/utils/features.js). Until they can, it is
+  // for signed-in staff only, and everyone else is told online tracking is not available yet.
+  const [openToCustomers, setOpenToCustomers] = useState(null);
   const [trackingId, setTrackingId] = useState('');
   const [trackingResult, setTrackingResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [support, setSupport] = useState(null);
+
+  useEffect(() => {
+    trackingAPI.access()
+      .then((response) => {
+        setSupport(response?.data?.support || null);
+        setOpenToCustomers(Boolean(response?.data?.customers));
+      })
+      .catch(() => setOpenToCustomers(false));
+  }, []);
+
+  const checking = openToCustomers === null || (openToCustomers === false && checkingSignIn);
+  const allowed = openToCustomers === true || Boolean(currentUser);
 
   const handleSearch = async () => {
     if (!trackingId.trim()) return;
@@ -79,12 +97,46 @@ const PublicTrackingPage = () => {
               }} 
             />
             <Title level={2} style={{ color: '#fff', margin: 0 }}>
-              Track Your Package
+              {checking || allowed ? 'Track Your Package' : 'Online Tracking Is Coming Soon'}
             </Title>
-            <Text style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '16px' }}>
-              Enter your tracking number to get real-time updates
-            </Text>
+            {(checking || allowed) && (
+              <Text style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '16px' }}>
+                Enter your tracking number to get real-time updates
+              </Text>
+            )}
           </div>
+
+          {checking && (
+            <Card style={{ textAlign: 'center', padding: '24px' }}>
+              <Spin size="large" />
+            </Card>
+          )}
+
+          {!checking && !allowed && (
+            <Card style={{ textAlign: 'center' }}>
+              <InboxOutlined style={{ fontSize: '48px', color: '#1890ff', marginBottom: '12px' }} />
+              <Title level={4} style={{ marginTop: 0 }}>You cannot track parcels online yet</Title>
+              <Text>
+                For an update on your parcel, please contact {support?.companyName || config.app.name}
+                {(support?.email || config.support.email) && <> at {support?.email || config.support.email}</>}
+                {(support?.phone || config.support.phone) && <> or call {support?.phone || config.support.phone}</>}
+                {' '}and quote your tracking number.
+              </Text>
+              <div style={{ marginTop: '20px' }}>
+                <Link to="/login">Staff sign in</Link>
+              </div>
+            </Card>
+          )}
+
+          {!checking && allowed && (<>
+          {openToCustomers === false && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: '16px' }}
+              message="Staff only for now: customers cannot use this page until online tracking is switched on."
+            />
+          )}
 
           {/* Search Section */}
           <Card style={{ marginBottom: '24px' }}>
@@ -235,6 +287,7 @@ const PublicTrackingPage = () => {
               </Text>
             </Card>
           )}
+          </>)}
         </Col>
       </Row>
     </div>

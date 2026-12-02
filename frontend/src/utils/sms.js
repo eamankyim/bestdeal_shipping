@@ -15,6 +15,22 @@ export const countSmsParts = (text) => {
   return { length, isGsm, parts: length === 0 ? 0 : length <= single ? 1 : Math.ceil(length / multiple) };
 };
 
-/** Fill in the placeholders with example values. */
-export const previewMessage = (template, placeholders = []) =>
-  String(template || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key) => placeholders.find((item) => item.key === key)?.sample ?? match);
+// While customer tracking is off, customers cannot open the tracking page, so {{trackingLink}} is
+// left out of messages, with the words that lead into it ("Track it here:"). Keep this the same as
+// withoutTrackingLink in backend/src/services/customerMessageService.js, which does it for real.
+const TRACKING_LINK = /[ \t]*(?:track it(?: online)?(?: here| at)?[ \t]*:?[ \t]*)?\{\{\s*trackingLink\s*\}\}[ \t]*/gi;
+export const withoutTrackingLink = (template) => {
+  const text = String(template || '');
+  if (!/\{\{\s*trackingLink\s*\}\}/i.test(text)) return text;
+  return text
+    .replace(TRACKING_LINK, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+};
+
+/** Fill in the placeholders with example values. `customerTracking: false` leaves the tracking link out, as sending does. */
+export const previewMessage = (template, placeholders = [], { customerTracking = true } = {}) =>
+  (customerTracking ? String(template || '') : withoutTrackingLink(template))
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key) => placeholders.find((item) => item.key === key)?.sample ?? match);

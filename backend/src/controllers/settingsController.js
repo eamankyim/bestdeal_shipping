@@ -4,6 +4,7 @@ const { isEmailReady, sendTestEmail } = require('../services/emailService');
 const { CUSTOMER_MESSAGES, getMessages, getPlaceholders, saveMessages } = require('../services/customerMessageService');
 const { getSmsSettings, saveSmsSettings, sendTestSms, getSmsHistory } = require('../services/smsService');
 const messagingPlan = require('../services/messagingPlanService');
+const { customerTrackingOn } = require('../utils/features');
 
 /**
  * @route   GET /api/settings/customer-messages
@@ -18,6 +19,8 @@ exports.getCustomerMessages = asyncHandler(async (req, res) => {
     emailConfigured: await isEmailReady(),
     smsReady: sms.ready,
     smsProblem: sms.problem,
+    // While this is false, messages leave the tracking link out (utils/features.js)
+    customerTracking: customerTrackingOn(),
   });
 });
 

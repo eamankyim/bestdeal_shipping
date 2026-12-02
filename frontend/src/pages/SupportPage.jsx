@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Typography, Row, Col, Button, Space, Divider } from 'antd';
 import { MailOutlined, LinkOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import config from '../config/env';
+import { trackingAPI } from '../utils/api';
 
 const { Title, Paragraph, Text } = Typography;
 
 const SUPPORT_EMAIL = 'support@icreationsglobal.com';
 
 const SupportPage = () => {
+  // The tracking page is only offered once customers can use it (backend/src/utils/features.js)
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  useEffect(() => {
+    trackingAPI.access().then((response) => setTrackingOpen(Boolean(response?.data?.customers))).catch(() => {});
+  }, []);
+
   return (
     <div
       style={{
@@ -88,10 +95,12 @@ const SupportPage = () => {
                   <LinkOutlined /> Privacy Policy
                 </Link>
               </Paragraph>
-              <Paragraph type="secondary" style={{ marginBottom: 0, fontSize: 13 }}>
-                Public tracking (no login):{' '}
-                <Link to="/track">bestdealghanaapp.com/track</Link>
-              </Paragraph>
+              {trackingOpen && (
+                <Paragraph type="secondary" style={{ marginBottom: 0, fontSize: 13 }}>
+                  Public tracking (no login):{' '}
+                  <Link to="/track">bestdealghanaapp.com/track</Link>
+                </Paragraph>
+              )}
             </Typography>
           </Card>
         </Col>
